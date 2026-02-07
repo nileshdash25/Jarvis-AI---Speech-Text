@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8">  
+    <title>Jarvis AI - Speech & Text</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Poppins', sans-serif;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        /* Animated Dark Background */
+        background: linear-gradient(45deg, #0f0c29, #302b63, #24243e);
+        background-size: 400% 400%;
+        animation: gradientBG 15s ease infinite;
+        color: #fff;
+      }
+
+      @keyframes gradientBG {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+
+      /* Glassmorphism Card */
+      .wrapper {
+        width: 420px;
+        padding: 30px;
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 15px 25px rgba(0,0,0,0.5);
+        position: relative;
+      }
+
+      .wrapper header {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 26px;
+        font-weight: 700;
+        text-align: center;
+        color: #00f2ff;
+        text-shadow: 0 0 10px #00f2ff;
+        margin-bottom: 20px;
+      }
+
+      form .row {
+        display: flex;
+        margin-bottom: 20px;
+        flex-direction: column;
+        position: relative; /* For Mic positioning */
+      }
+
+      form .row label {
+        font-size: 16px;
+        margin-bottom: 8px;
+        color: #ddd;
+      }
+
+      /* Styled Inputs */
+      form :where(textarea, select) {
+        outline: none;
+        width: 100%;
+        border: none;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.3);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: 0.3s;
+      }
+
+      form .row textarea {
+        resize: none;
+        height: 140px; /* Thoda bada kiya */
+        font-size: 15px;
+        padding: 15px;
+        padding-right: 50px; /* Jagah banayi mic ke liye */
+      }
+
+      form .row textarea:focus {
+        border-color: #00f2ff;
+        box-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
+      }
+
+      /* --- MIC BUTTON STYLE --- */
+      .mic-btn {
+        position: absolute;
+        right: 15px;
+        bottom: 15px; /* Textarea ke andar neeche */
+        background: transparent;
+        color: #aaa;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        transition: 0.3s;
+        z-index: 10;
+      }
+
+      .mic-btn:hover {
+        color: #fff;
+        transform: scale(1.1);
+      }
+
+      .mic-btn.active {
+        color: #ff0055; /* Red when listening */
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes pulse {
+        0% { transform: scale(1); text-shadow: 0 0 0px #ff0055; }
+        50% { transform: scale(1.2); text-shadow: 0 0 15px #ff0055; }
+        100% { transform: scale(1); text-shadow: 0 0 0px #ff0055; }
+      }
+
+      form .row .outer {
+        height: 50px;
+        display: flex;
+        padding: 0 10px;
+        align-items: center;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      form .row select {
+        font-size: 14px;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      form .row select option {
+        background: #24243e;
+        color: #fff;
+      }
+
+      /* Neon Button */
+      form button.speak-btn {
+        width: 100%;
+        height: 55px;
+        color: #fff;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 10px;
+        background: linear-gradient(90deg, #00c6ff, #0072ff);
+        border: none;
+        border-radius: 8px;
+        transition: 0.4s ease;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      form button.speak-btn:hover {
+        box-shadow: 0 0 20px #00c6ff;
+        transform: scale(1.02);
+      }
+
+      /* --- Audio Visualizer --- */
+      .visualizer {
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+        height: 30px;
+        margin-top: 20px;
+        gap: 5px;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+
+      .visualizer.active {
+        opacity: 1;
+      }
+
+      .bar {
+        width: 6px;
+        background: #00f2ff;
+        border-radius: 3px;
+        animation: wave 1s infinite ease-in-out;
+      }
+      .bar:nth-child(1) { height: 10px; animation-delay: 0.0s; }
+      .bar:nth-child(2) { height: 15px; animation-delay: 0.1s; }
+      .bar:nth-child(3) { height: 25px; animation-delay: 0.2s; }
+      .bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+      .bar:nth-child(5) { height: 15px; animation-delay: 0.4s; }
+      .bar:nth-child(6) { height: 10px; animation-delay: 0.5s; }
+
+      @keyframes wave {
+        0%, 100% { height: 5px; box-shadow: 0 0 5px #00f2ff; }
+        50% { height: 25px; background: #ff00de; box-shadow: 0 0 10px #ff00de; }
+      }
+
+      @media(max-width: 400px){
+        .wrapper { max-width: 345px; width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <header>VOICE MASTER</header>
+      <form action="#">
+        <div class="row">
+          <label>Type or Speak</label>
+          <textarea placeholder="Write or Speak something in mic..."></textarea>
+          <div class="mic-btn" id="micBtn"><i class="fas fa-microphone"></i></div>
+        </div>
+        
+        <div class="row">
+          <label>Select Output Voice</label>
+          <div class="outer">
+            <select></select>
+          </div>
+        </div>
+
+        <button class="speak-btn">Convert to Speech</button>
+        
+        <div class="visualizer">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      const textarea = document.querySelector("textarea"),
+      voiceList = document.querySelector("select"),
+      speechBtn = document.querySelector(".speak-btn"),
+      visualizer = document.querySelector(".visualizer"),
+      micBtn = document.querySelector("#micBtn");
+
+      // --- PART 1: TEXT TO SPEECH (Bolega) ---
+      let synth = speechSynthesis,
+      isSpeaking = true;
+
+      function voices(){
+          voiceList.innerHTML = "";
+          let voiceArray = synth.getVoices();
+          if(voiceArray.length > 0) {
+              for(let voice of voiceArray){
+                  let selected = voice.name === "Google US English" ? "selected" : "";
+                  let option = `<option value="${voice.name}" ${selected}>${voice.name} (${voice.lang})</option>`;
+                  voiceList.insertAdjacentHTML("beforeend", option);
+              }
+          } else {
+              voiceList.insertAdjacentHTML("beforeend", '<option>Loading...</option>');
+          }
+      }
+      voices();
+      if(speechSynthesis.onvoiceschanged !== undefined){
+          speechSynthesis.onvoiceschanged = voices;
+      }
+
+      function textToSpeech(text){
+          let utterance = new SpeechSynthesisUtterance(text);
+          for(let voice of synth.getVoices()){
+              if(voice.name === voiceList.value){
+                  utterance.voice = voice;
+              }
+          }
+          utterance.onstart = () => { visualizer.classList.add("active"); };
+          utterance.onend = () => {
+             visualizer.classList.remove("active");
+             speechBtn.innerText = "Convert to Speech";
+             isSpeaking = true;
+          };
+          synth.speak(utterance);
+      }
+
+      speechBtn.addEventListener("click", e =>{
+          e.preventDefault();
+          if(textarea.value !== ""){
+              if(!synth.speaking){
+                  textToSpeech(textarea.value);
+              }
+              if(textarea.value.length > 80){
+                  setInterval(()=>{
+                      if(!synth.speaking && !isSpeaking){
+                          isSpeaking = true;
+                          speechBtn.innerText = "Convert to Speech";
+                          visualizer.classList.remove("active");
+                      }
+                  }, 500);
+                  if(isSpeaking){
+                      synth.resume();
+                      isSpeaking = false;
+                      speechBtn.innerText = "Pause";
+                      visualizer.classList.add("active");
+                  } else {
+                      synth.pause();
+                      isSpeaking = true;
+                      speechBtn.innerText = "Resume";
+                      visualizer.classList.remove("active");
+                  }
+              }
+          }
+      });
+
+      // --- PART 2: SPEECH TO TEXT (Sunega) ---
+      // Check browser support
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if(SpeechRecognition) {
+          const recognition = new SpeechRecognition();
+          recognition.continuous = false; // Stops after one sentence
+          recognition.lang = 'en-US';     // Default English, browser auto-detects hints usually
+          recognition.interimResults = false;
+
+          micBtn.addEventListener("click", () => {
+              if (micBtn.classList.contains("active")) {
+                  recognition.stop();
+              } else {
+                  recognition.start();
+              }
+          });
+
+          recognition.onstart = function() {
+              micBtn.classList.add("active");
+              textarea.placeholder = "Listening... Bolo abhi!";
+          };
+
+          recognition.onend = function() {
+              micBtn.classList.remove("active");
+              textarea.placeholder = "Likho ya Mic dabake bolo...";
+          };
+
+          recognition.onresult = function(event) {
+              const transcript = event.results[0][0].transcript;
+              textarea.value = transcript; // Jo bola wo text box mein aa jayega
+          };
+      } else {
+          micBtn.style.display = "none"; // Hide mic if browser doesn't support
+          console.log("Speech Recognition Not Supported in this browser");
+          alert("Browser does not support Speech to Text (Try Chrome)");
+      }
+
+    </script>
+  </body>
+</html>
